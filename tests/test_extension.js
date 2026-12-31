@@ -1,0 +1,9 @@
+"use strict";
+const fs=require("fs"),vm=require("vm"),assert=require("assert");
+const input=(label,name,type="text",value="")=>({labels:[{textContent:label}],name,type,value,disabled:false,readOnly:false,maxLength:1000,getClientRects:()=>[{}],closest:()=>null,getAttribute:()=>null,dispatchEvent:()=>{}});
+let fields=[input("First name","first_name"),input("Contact email","email","email"),input("Do you require sponsorship?","sponsor"),input("Expected salary","salary"),input("What attracts you about this opportunity?","question","textarea"),input("Last name","last_name","text","Existing"),input("Describe an achievement","unknown","textarea"),input("Resume file","resume","file")];
+const box={document:{querySelectorAll:()=>fields,getElementById:()=>null},HTMLInputElement:{prototype:{}},HTMLTextAreaElement:{prototype:{}},HTMLSelectElement:{prototype:{}},Event:class{},Map,Set};vm.createContext(box);vm.runInContext(fs.readFileSync(require("path").join(__dirname,"../extension/engine.js"),"utf8"),box);
+let data={profile:{first_name:"Taylor",last_name:"Example",email:"test@example.test"},answers:[{question:"Why are you interested in this role?",answer:"Verified interest."},{question:"Expected salary",answer:"Must not fill"}]};
+let r=box.inspectOrFill(data,null);assert.deepEqual([...r.fields.map(x=>x.index)],[0,1,4,6]);assert.equal(r.files,1);assert.equal(r.fields[2].value,"Verified interest.");assert.equal(r.fields[3].value,"");
+let selected=r.fields.map(x=>({...x,value:x.index===6?"My reviewed achievement.":x.value}));let result=box.inspectOrFill(data,selected);assert.equal(result.filled,4);assert.equal(fields[2].value,"");assert.equal(fields[3].value,"");assert.equal(fields[5].value,"Existing");assert.equal(fields[6].value,"My reviewed achievement.");
+console.log("Extension: aliases, similar questions, editable unmatched fields, manual attachment, sensitive-field exclusions and non-overwrite passed.");
